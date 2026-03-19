@@ -1,9 +1,7 @@
-import 'dart:io';
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
-// 1. Ganti import ke ApiService
 import '../services/api_service.dart';
 import '../theme/app_theme.dart';
 
@@ -15,8 +13,7 @@ class FoodScannerScreen extends StatefulWidget {
 }
 
 class _FoodScannerScreenState extends State<FoodScannerScreen> {
-  Uint8List? _image;
-  File? _imageFile; // Tambahkan variabel untuk menyimpan File gambar
+  Uint8List? _imageBytes; // Hanya menyimpan Bytes agar kompatibel di Web
   Map<String, dynamic>? _analysisResult;
   bool _isLoading = false;
 
@@ -26,31 +23,30 @@ class _FoodScannerScreenState extends State<FoodScannerScreen> {
     final pickedFile = await _picker.pickImage(source: source);
     if (pickedFile != null) {
       final bytes = await pickedFile.readAsBytes();
+      final fileName = pickedFile.name; // Ambil nama filenya
+      
       setState(() {
-        _image = bytes; // Untuk ditampilkan di UI
-        _imageFile = File(pickedFile.path); // Untuk dikirim ke API
-        _analysisResult = null; // Reset hasil sebelumnya
+        _imageBytes = bytes;
+        _analysisResult = null;
       });
       
-      // Lakukan analisis gambar secara otomatis setelah dipilih
-      _analyzeImage(_imageFile!);
+      // Lakukan analisis gambar secara otomatis
+      _analyzeImage(bytes, fileName);
     }
   }
 
-  // 2. Ubah parameter menjadi File
-  Future<void> _analyzeImage(File imageFile) async {
+  Future<void> _analyzeImage(Uint8List bytes, String fileName) async {
     setState(() {
       _isLoading = true;
     });
 
-    // 3. Panggil ApiService dari Provider
     final apiService = Provider.of<ApiService>(context, listen: false);
 
     try {
-      // Panggil fungsi scanFood dengan age_group default (misal: "child_4_8")
       final result = await apiService.scanFood(
-        imageFile: imageFile,
-        ageGroup: 'child_4_8', // Nanti bisa dibuat dinamis sesuai profil
+        imageBytes: bytes,
+        fileName: fileName,
+        ageGroup: 'child_4_8', // Secara default di set ke child 4-8
       );
       
       setState(() {
@@ -76,7 +72,7 @@ class _FoodScannerScreenState extends State<FoodScannerScreen> {
           padding: const EdgeInsets.all(16.0),
           child: Column(
             children: [
-              if (_image != null)
+              if (_imageBytes != null)
                 Container(
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(12),
@@ -91,7 +87,7 @@ class _FoodScannerScreenState extends State<FoodScannerScreen> {
                   ),
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(12),
-                    child: Image.memory(_image!),
+                    child: Image.memory(_imageBytes!), // Tampilkan gambar dari memory
                   ),
                 ),
               const SizedBox(height: 24),
@@ -140,7 +136,6 @@ class _FoodScannerScreenState extends State<FoodScannerScreen> {
     );
   }
 
-  // 4. Ubah cara menampilkan data sesuai respons JSON FastAPI
   Widget _buildAnalysisResult() {
     final foodName = _analysisResult!['identified_food']?.toString() ?? 'N/A';
     final sugarContent = _analysisResult!['estimated_sugar_g']?.toString() ?? '0';
@@ -148,7 +143,6 @@ class _FoodScannerScreenState extends State<FoodScannerScreen> {
     final safetyStatus = _analysisResult!['safety_status']?.toString() ?? '';
     final explanation = _analysisResult!['explanation']?.toString() ?? '';
 
-    // Tentukan warna status berdasarkan safety_status
     final isSafe = safetyStatus.toLowerCase() == 'safe';
     final statusColor = isSafe ? Colors.green : Colors.orange;
 
@@ -257,8 +251,7 @@ class _FoodScannerScreenState extends State<FoodScannerScreen> {
           child: ElevatedButton(
             onPressed: () {
               setState(() {
-                _image = null;
-                _imageFile = null;
+                _imageBytes = null;
                 _analysisResult = null;
               });
             },
