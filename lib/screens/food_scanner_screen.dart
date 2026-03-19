@@ -1,8 +1,10 @@
+import 'dart:io';
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
-import '../services/hugging_face_service.dart';
+// 1. Ganti import ke ApiService
+import '../services/api_service.dart';
 import '../theme/app_theme.dart';
 
 class FoodScannerScreen extends StatefulWidget {
@@ -14,6 +16,7 @@ class FoodScannerScreen extends StatefulWidget {
 
 class _FoodScannerScreenState extends State<FoodScannerScreen> {
   Uint8List? _image;
+  File? _imageFile; // Tambahkan variabel untuk menyimpan File gambar
   Map<String, dynamic>? _analysisResult;
   bool _isLoading = false;
 
@@ -24,32 +27,39 @@ class _FoodScannerScreenState extends State<FoodScannerScreen> {
     if (pickedFile != null) {
       final bytes = await pickedFile.readAsBytes();
       setState(() {
-        _image = bytes;
-        _analysisResult = null; // Reset previous results
+        _image = bytes; // Untuk ditampilkan di UI
+        _imageFile = File(pickedFile.path); // Untuk dikirim ke API
+        _analysisResult = null; // Reset hasil sebelumnya
       });
-      _analyzeImage(bytes);
+      
+      // Lakukan analisis gambar secara otomatis setelah dipilih
+      _analyzeImage(_imageFile!);
     }
   }
 
-  Future<void> _analyzeImage(Uint8List imageBytes) async {
+  // 2. Ubah parameter menjadi File
+  Future<void> _analyzeImage(File imageFile) async {
     setState(() {
       _isLoading = true;
     });
 
-    final huggingFaceService = Provider.of<HuggingFaceService>(
-      context,
-      listen: false,
-    );
+    // 3. Panggil ApiService dari Provider
+    final apiService = Provider.of<ApiService>(context, listen: false);
 
     try {
-      final result = await huggingFaceService.analyzeImage(imageBytes);
+      // Panggil fungsi scanFood dengan age_group default (misal: "child_4_8")
+      final result = await apiService.scanFood(
+        imageFile: imageFile,
+        ageGroup: 'child_4_8', // Nanti bisa dibuat dinamis sesuai profil
+      );
+      
       setState(() {
         _analysisResult = result;
       });
     } catch (e) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('Error analyzing image: $e')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Error analyzing image: $e')),
+      );
     } finally {
       setState(() {
         _isLoading = false;
@@ -130,12 +140,17 @@ class _FoodScannerScreenState extends State<FoodScannerScreen> {
     );
   }
 
+  // 4. Ubah cara menampilkan data sesuai respons JSON FastAPI
   Widget _buildAnalysisResult() {
-    // Dummy data for demonstration, replace with actual data from _analysisResult
-    final sugarContent = _analysisResult!['sugar_content'] ?? 'N/A';
-    final sugarScore = _analysisResult!['sugar_score'] ?? 0;
-    final warning = _analysisResult!['warning'] ?? '';
-    final suggestion = _analysisResult!['suggestion'] ?? '';
+    final foodName = _analysisResult!['identified_food']?.toString() ?? 'N/A';
+    final sugarContent = _analysisResult!['estimated_sugar_g']?.toString() ?? '0';
+    final percentLimit = _analysisResult!['percent_of_daily_limit']?.toString() ?? '0';
+    final safetyStatus = _analysisResult!['safety_status']?.toString() ?? '';
+    final explanation = _analysisResult!['explanation']?.toString() ?? '';
+
+    // Tentukan warna status berdasarkan safety_status
+    final isSafe = safetyStatus.toLowerCase() == 'safe';
+    final statusColor = isSafe ? Colors.green : Colors.orange;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -157,16 +172,10 @@ class _FoodScannerScreenState extends State<FoodScannerScreen> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text(
-                      'Estimated Sugar:',
-                      style: TextStyle(fontSize: 16),
-                    ),
+                    const Text('Identified Food:', style: TextStyle(fontSize: 16)),
                     Text(
-                      '$sugarContent',
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                      ),
+                      foodName,
+                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                     ),
                   ],
                 ),
@@ -174,9 +183,20 @@ class _FoodScannerScreenState extends State<FoodScannerScreen> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text('Sugar Score:', style: TextStyle(fontSize: 16)),
+                    const Text('Estimated Sugar:', style: TextStyle(fontSize: 16)),
                     Text(
-                      '$sugarScore%',
+                      '${sugarContent}g',
+                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Text('% of Daily Limit:', style: TextStyle(fontSize: 16)),
+                    Text(
+                      '$percentLimit%',
                       style: const TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.bold,
@@ -186,19 +206,26 @@ class _FoodScannerScreenState extends State<FoodScannerScreen> {
                   ],
                 ),
                 const SizedBox(height: 12),
-                if (warning.isNotEmpty)
+                if (safetyStatus.isNotEmpty)
                   Container(
-                    padding: const EdgeInsets.all(8),
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                     decoration: BoxDecoration(
-                      color: Colors.red.withOpacity(0.1),
+                      color: statusColor.withOpacity(0.1),
                       borderRadius: BorderRadius.circular(8),
                     ),
-                    child: Text(
-                      warning,
-                      style: const TextStyle(
-                        color: Colors.red,
-                        fontWeight: FontWeight.bold,
-                      ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(isSafe ? Icons.check_circle : Icons.warning, color: statusColor, size: 20),
+                        const SizedBox(width: 8),
+                        Text(
+                          'STATUS: ${safetyStatus.toUpperCase()}',
+                          style: TextStyle(
+                            color: statusColor,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
               ],
@@ -206,20 +233,21 @@ class _FoodScannerScreenState extends State<FoodScannerScreen> {
           ),
         ),
         const SizedBox(height: 24),
-        if (suggestion.isNotEmpty)
+        if (explanation.isNotEmpty)
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const Text(
-                'Suggestion:',
+                'Explanation:',
                 style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 8),
               Text(
-                suggestion,
+                explanation,
                 style: const TextStyle(
                   fontSize: 16,
                   fontStyle: FontStyle.italic,
+                  height: 1.5,
                 ),
               ),
             ],
@@ -230,6 +258,7 @@ class _FoodScannerScreenState extends State<FoodScannerScreen> {
             onPressed: () {
               setState(() {
                 _image = null;
+                _imageFile = null;
                 _analysisResult = null;
               });
             },

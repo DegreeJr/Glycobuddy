@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import '../theme/app_theme.dart'; // Mengimpor tema Glycobuddy Anda
 
 class ScaffoldWithNavBar extends StatelessWidget {
   const ScaffoldWithNavBar({super.key, required this.child});
@@ -11,14 +12,35 @@ class ScaffoldWithNavBar extends StatelessWidget {
     return Scaffold(
       body: child,
       bottomNavigationBar: BottomNavigationBar(
+        // 1. Mencegah efek 'shifting' yang menyembunyikan ikon
+        type: BottomNavigationBarType.fixed, 
+        
+        // 2. Mengatur warna Navbar
+        backgroundColor: Colors.white, 
+        selectedItemColor: AppTheme.primaryColor, // Hijau (#40BF4D) untuk tab aktif
+        unselectedItemColor: Colors.black54, // Abu-abu untuk tab tidak aktif
+        
         items: const <BottomNavigationBarItem>[
-          BottomNavigationBarItem(icon: Icon(Icons.scanner), label: 'Scanner'),
           BottomNavigationBarItem(
-            icon: Icon(Icons.assignment),
+            icon: Icon(Icons.document_scanner_outlined), 
+            activeIcon: Icon(Icons.document_scanner), 
+            label: 'Scanner'
+          ),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.emoji_events_outlined), 
+            activeIcon: Icon(Icons.emoji_events), 
             label: 'Quests',
           ),
-          BottomNavigationBarItem(icon: Icon(Icons.pets), label: 'Pet'),
-          BottomNavigationBarItem(icon: Icon(Icons.assessment), label: 'Risk'),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.pets_outlined), 
+            activeIcon: Icon(Icons.pets), 
+            label: 'Pet'
+          ),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.health_and_safety_outlined), 
+            activeIcon: Icon(Icons.health_and_safety), 
+            label: 'Risk'
+          ),
         ],
         currentIndex: _calculateSelectedIndex(context),
         onTap: (int index) => _onItemTapped(index, context),
@@ -26,20 +48,16 @@ class ScaffoldWithNavBar extends StatelessWidget {
     );
   }
 
+  // Fungsi untuk menentukan tab mana yang aktif berdasarkan URL saat ini
   int _calculateSelectedIndex(BuildContext context) {
     final String location = GoRouterState.of(context).uri.toString();
-    if (location.startsWith('/quests')) {
-      return 1;
-    }
-    if (location.startsWith('/pet')) {
-      return 2;
-    }
-    if (location.startsWith('/risk')) {
-      return 3;
-    }
-    return 0;
+    if (location.startsWith('/quests')) return 1;
+    if (location.startsWith('/pet')) return 2;
+    if (location.startsWith('/risk')) return 3;
+    return 0; // Default ke Scanner
   }
 
+  // Fungsi untuk berpindah halaman
   void _onItemTapped(int index, BuildContext context) {
     switch (index) {
       case 0:
