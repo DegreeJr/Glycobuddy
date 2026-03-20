@@ -66,7 +66,17 @@ class _FoodScannerScreenState extends State<FoodScannerScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('AI Food Scanner')),
+      appBar: AppBar(
+        // INI BAGIAN YANG DIPERBAIKI (Menggunakan Logo)
+        title: Image.asset(
+          'assets/logo.png',
+          height: 40,
+          fit: BoxFit.contain,
+        ),
+        centerTitle: true,
+        backgroundColor: AppTheme.primaryColor,
+        foregroundColor: Colors.white,
+      ),
       body: SingleChildScrollView(
         child: Padding(
           padding: const EdgeInsets.all(16.0),

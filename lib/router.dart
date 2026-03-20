@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'screens/food_scanner_screen.dart';
 import 'screens/quests_screen.dart';
-import 'screens/pet_screen.dart';
+import 'screens/chat_screen.dart';
 import 'screens/risk_assessment_screen.dart';
 import 'widgets/scaffold_with_nav_bar.dart';
 
@@ -27,7 +27,7 @@ final router = GoRouter(
           path: '/quests',
           builder: (context, state) => const QuestsScreen(),
         ),
-        GoRoute(path: '/pet', builder: (context, state) => const PetScreen()),
+        GoRoute(path: '/chat', builder: (context, state) => const ChatScreen()),
         GoRoute(
           path: '/risk',
           builder: (context, state) => const RiskAssessmentScreen(),

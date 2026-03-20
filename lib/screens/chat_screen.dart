@@ -3,14 +3,14 @@ import 'package:provider/provider.dart';
 import '../services/api_service.dart';
 import '../theme/app_theme.dart';
 
-class PetScreen extends StatefulWidget {
-  const PetScreen({super.key});
+class ChatScreen extends StatefulWidget {
+  const ChatScreen({super.key});
 
   @override
-  _PetScreenState createState() => _PetScreenState();
+  _ChatScreenState createState() => _ChatScreenState();
 }
 
-class _PetScreenState extends State<PetScreen> {
+class _ChatScreenState extends State<ChatScreen> {
   final TextEditingController _controller = TextEditingController();
   final ScrollController _scrollController = ScrollController();
   
@@ -94,7 +94,13 @@ class _PetScreenState extends State<PetScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Glyco Expert'),
+        // INI BAGIAN YANG DIPERBAIKI (Menggunakan Logo)
+        title: Image.asset(
+          'assets/logo.png', 
+          height: 40,
+          fit: BoxFit.contain,
+        ),
+        centerTitle: true,
         backgroundColor: AppTheme.primaryColor,
         foregroundColor: Colors.white,
       ),
