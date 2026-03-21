@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'services/api_service.dart';
-import 'providers/user_provider.dart'; // IMPORT PROVIDER BARU
+import 'providers/user_provider.dart';
 import 'theme/app_theme.dart';
 import 'router.dart';
 
-void main() {
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  // Removed Firebase.initializeApp() for UI preview
   runApp(const MyApp());
 }
 
@@ -19,7 +21,6 @@ class MyApp extends StatelessWidget {
         Provider<ApiService>(
           create: (_) => ApiService(),
         ),
-        // TAMBAHKAN USER PROVIDER DI SINI
         ChangeNotifierProvider<UserProvider>(
           create: (_) => UserProvider(),
         ),
@@ -28,6 +29,7 @@ class MyApp extends StatelessWidget {
         routerConfig: router,
         title: 'Glycobuddy',
         theme: AppTheme.theme,
+        debugShowCheckedModeBanner: false,
       ),
     );
   }

@@ -1,5 +1,7 @@
+// ignore_for_file: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:google_fonts/google_fonts.dart';
 import '../services/api_service.dart';
 import '../theme/app_theme.dart';
 import '../providers/user_provider.dart';
@@ -14,19 +16,17 @@ class ChatScreen extends StatefulWidget {
 class _ChatScreenState extends State<ChatScreen> {
   final TextEditingController _controller = TextEditingController();
   final ScrollController _scrollController = ScrollController();
-  
-  // Menyimpan histori pesan obrolan
   final List<Map<String, dynamic>> _messages = [];
   bool _isLoading = false;
 
   @override
   void initState() {
     super.initState();
-    // Pesan sapaan pertama dari bot
     _messages.add({
       'role': 'ai',
-      'text': 'Halo! Saya adalah Glyco Expert. Ada yang ingin Anda tanyakan seputar nutrisi atau pedoman konsumsi gula untuk anak?',
-      'sources': []
+      'text':
+          'How can I help you manage your sugar today?\nI can analyze your diet, suggest meal adjustments, or explain guidelines based on your age group.',
+      'sources': [],
     });
   }
 
@@ -34,47 +34,36 @@ class _ChatScreenState extends State<ChatScreen> {
     final text = _controller.text.trim();
     if (text.isEmpty) return;
 
-    // Tambahkan pesan user ke daftar obrolan
     setState(() {
-      _messages.add({
-        'role': 'user',
-        'text': text,
-      });
+      _messages.add({'role': 'user', 'text': text});
       _isLoading = true;
     });
-
     _controller.clear();
     _scrollToBottom();
 
     try {
-      // Panggil API chat
       final apiService = Provider.of<ApiService>(context, listen: false);
       final result = await apiService.chatAi(
-        question: text, 
-        ageGroup: Provider.of<UserProvider>(context, listen: false).ageGroup, // Sesuaikan jika ada preferensi umur yang dinamis
+        question: text,
+        ageGroup: Provider.of<UserProvider>(context, listen: false).ageGroup,
       );
-
-      // Tambahkan balasan AI ke daftar obrolan
       setState(() {
         _messages.add({
           'role': 'ai',
           'text': result['answer'] ?? 'Maaf, saya tidak dapat menemukan jawaban.',
-          'sources': result['sources'] ?? []
+          'sources': result['sources'] ?? [],
         });
       });
     } catch (e) {
-      // Tangani error jika gagal memanggil API
       setState(() {
         _messages.add({
           'role': 'ai',
-          'text': 'Ups, terjadi kesalahan sistem: $e',
-          'sources': []
+          'text': 'Ups, terjadi kesalahan: $e',
+          'sources': [],
         });
       });
     } finally {
-      setState(() {
-        _isLoading = false;
-      });
+      if (mounted) setState(() => _isLoading = false);
       _scrollToBottom();
     }
   }
@@ -94,163 +83,383 @@ class _ChatScreenState extends State<ChatScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        // INI BAGIAN YANG DIPERBAIKI (Menggunakan Logo)
-        title: Image.asset(
-          'assets/logo.png', 
-          height: 40,
-          fit: BoxFit.contain,
-        ),
-        centerTitle: true,
-        backgroundColor: AppTheme.primaryColor,
-        foregroundColor: Colors.white,
-      ),
+      backgroundColor: AppTheme.backgroundColor,
+      appBar: _buildAppBar(),
       body: Column(
         children: [
-          // Area Obrolan
           Expanded(
             child: ListView.builder(
               controller: _scrollController,
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.fromLTRB(20, 24, 20, 8),
               itemCount: _messages.length,
               itemBuilder: (context, index) {
                 final message = _messages[index];
                 final isUser = message['role'] == 'user';
+                if (index == 0 && !isUser) {
+                  return _buildWelcomeHero(message);
+                }
                 return _buildMessageBubble(message, isUser);
               },
             ),
           ),
-          
-          // Area Loading
-          if (_isLoading)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 8.0),
-              child: CircularProgressIndicator(),
-            ),
-
-          // Area Input Teks
+          if (_isLoading) _buildTypingIndicator(),
           _buildInputArea(),
         ],
       ),
     );
   }
 
-  // Widget untuk menampilkan kotak (bubble) obrolan
-  Widget _buildMessageBubble(Map<String, dynamic> message, bool isUser) {
-    final sources = message['sources'] as List<dynamic>? ?? [];
-
-    return Align(
-      alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
-      child: Container(
-        margin: const EdgeInsets.only(bottom: 16),
-        padding: const EdgeInsets.all(16),
-        constraints: BoxConstraints(
-          maxWidth: MediaQuery.of(context).size.width * 0.8,
-        ),
-        decoration: BoxDecoration(
-          color: isUser ? AppTheme.primaryColor : Colors.grey[200],
-          borderRadius: BorderRadius.only(
-            topLeft: const Radius.circular(16),
-            topRight: const Radius.circular(16),
-            bottomLeft: isUser ? const Radius.circular(16) : const Radius.circular(0),
-            bottomRight: isUser ? const Radius.circular(0) : const Radius.circular(16),
+  PreferredSizeWidget _buildAppBar() {
+    return AppBar(
+      backgroundColor: Colors.white,
+      elevation: 1,
+      shadowColor: Colors.black.withOpacity(0.08),
+      title: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.bubble_chart, color: AppTheme.primaryColor, size: 26),
+          const SizedBox(width: 8),
+          Text(
+            'Glycobuddy',
+            style: GoogleFonts.plusJakartaSans(
+              fontSize: 20,
+              fontWeight: FontWeight.w800,
+              color: AppTheme.primaryColor,
+              fontStyle: FontStyle.italic,
+              letterSpacing: -0.5,
+            ),
+          ),
+        ],
+      ),
+      centerTitle: true,
+      actions: [
+        Padding(
+          padding: const EdgeInsets.only(right: 16),
+          child: CircleAvatar(
+            radius: 18,
+            backgroundColor: AppTheme.primaryFixed,
+            child: Icon(Icons.smart_toy_outlined,
+                color: AppTheme.primaryColor, size: 18),
           ),
         ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              message['text'],
-              style: TextStyle(
-                color: isUser ? Colors.white : Colors.black87,
-                fontSize: 16,
-              ),
+      ],
+    );
+  }
+
+  Widget _buildWelcomeHero(Map<String, dynamic> message) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 32),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'GLYCO EXPERT',
+            style: GoogleFonts.beVietnamPro(
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 2.0,
+              color: AppTheme.secondaryColor,
             ),
-            
-            // Menampilkan Referensi/Sources jika ada
-            if (!isUser && sources.isNotEmpty) ...[
-              const SizedBox(height: 12),
-              const Divider(color: Colors.grey),
-              const Text(
-                '📚 Sumber:',
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.black54,
-                ),
+          ),
+          const SizedBox(height: 8),
+          RichText(
+            text: TextSpan(
+              style: GoogleFonts.plusJakartaSans(
+                fontSize: 26,
+                fontWeight: FontWeight.w800,
+                color: AppTheme.onSurface,
+                letterSpacing: -0.5,
+                height: 1.2,
               ),
-              const SizedBox(height: 4),
-              ...sources.map((source) {
-                final docName = source['document'] ?? 'Dokumen';
-                return Padding(
-                  padding: const EdgeInsets.only(bottom: 4.0),
+              children: [
+                const TextSpan(text: 'How can I help you '),
+                TextSpan(
+                  text: 'manage',
+                  style: GoogleFonts.plusJakartaSans(
+                    fontSize: 26,
+                    fontWeight: FontWeight.w800,
+                    color: AppTheme.primaryColor,
+                    fontStyle: FontStyle.italic,
+                  ),
+                ),
+                const TextSpan(text: ' your sugar today?'),
+              ],
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            message['text'],
+            style: GoogleFonts.beVietnamPro(
+              fontSize: 13,
+              color: AppTheme.onSurfaceVariant,
+              height: 1.6,
+            ),
+          ),
+          const SizedBox(height: 16),
+          _buildSuggestionChips(),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSuggestionChips() {
+    final suggestions = [
+      'How much sugar is safe per day?',
+      'What foods to avoid?',
+      'Sugar in fruit juice?',
+    ];
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: suggestions
+          .map((s) => GestureDetector(
+                onTap: () {
+                  _controller.text = s;
+                  _sendMessage();
+                },
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: AppTheme.surfaceContainerLowest,
+                    borderRadius: BorderRadius.circular(100),
+                    border: Border.all(
+                        color: AppTheme.outlineVariant.withOpacity(0.6)),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withOpacity(0.03),
+                        blurRadius: 6,
+                        offset: const Offset(0, 2),
+                      ),
+                    ],
+                  ),
                   child: Text(
-                    '- $docName',
-                    style: const TextStyle(
+                    s,
+                    style: GoogleFonts.beVietnamPro(
                       fontSize: 12,
-                      fontStyle: FontStyle.italic,
-                      color: Colors.black54,
+                      fontWeight: FontWeight.w600,
+                      color: AppTheme.onSurface,
                     ),
                   ),
-                );
-              }).toList(),
-            ]
-          ],
+                ),
+              ))
+          .toList(),
+    );
+  }
+
+  Widget _buildMessageBubble(Map<String, dynamic> message, bool isUser) {
+    final sources = message['sources'] as List<dynamic>? ?? [];
+    return Align(
+      alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
+      child: Column(
+        crossAxisAlignment:
+            isUser ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+        children: [
+          Container(
+            margin: const EdgeInsets.only(bottom: 4),
+            padding: const EdgeInsets.all(16),
+            constraints: BoxConstraints(
+              maxWidth: MediaQuery.of(context).size.width * 0.78,
+            ),
+            decoration: BoxDecoration(
+              gradient: isUser
+                  ? const LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [
+                        AppTheme.primaryColor,
+                        AppTheme.primaryContainer,
+                      ],
+                    )
+                  : null,
+              color: isUser ? null : AppTheme.surfaceContainerLowest,
+              borderRadius: BorderRadius.only(
+                topLeft: const Radius.circular(18),
+                topRight: const Radius.circular(18),
+                bottomLeft: isUser
+                    ? const Radius.circular(18)
+                    : const Radius.circular(4),
+                bottomRight: isUser
+                    ? const Radius.circular(4)
+                    : const Radius.circular(18),
+              ),
+              border: isUser
+                  ? null
+                  : const Border(
+                      left: BorderSide(
+                          color: AppTheme.secondaryColor, width: 3),
+                    ),
+              boxShadow: [
+                BoxShadow(
+                  color: isUser
+                      ? AppTheme.primaryColor.withOpacity(0.2)
+                      : Colors.black.withOpacity(0.04),
+                  blurRadius: 8,
+                  offset: const Offset(0, 3),
+                ),
+              ],
+            ),
+            child: Text(
+              message['text'],
+              style: GoogleFonts.beVietnamPro(
+                fontSize: 15,
+                color: isUser ? Colors.white : AppTheme.onSurface,
+                height: 1.6,
+              ),
+            ),
+          ),
+          if (!isUser && sources.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 4, left: 4),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.description_outlined,
+                      size: 12, color: AppTheme.secondaryColor),
+                  const SizedBox(width: 4),
+                  Text(
+                    'Sources: ${sources.map((s) => s['document'] ?? '').join(', ')}',
+                    style: GoogleFonts.beVietnamPro(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w700,
+                      color: AppTheme.secondaryColor,
+                      letterSpacing: 0.5,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          const SizedBox(height: 16),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTypingIndicator() {
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          decoration: BoxDecoration(
+            color: AppTheme.surfaceContainerLowest,
+            borderRadius: const BorderRadius.only(
+              topLeft: Radius.circular(18),
+              topRight: Radius.circular(18),
+              bottomLeft: Radius.circular(4),
+              bottomRight: Radius.circular(18),
+            ),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _dot(0),
+              const SizedBox(width: 4),
+              _dot(1),
+              const SizedBox(width: 4),
+              _dot(2),
+            ],
+          ),
         ),
       ),
     );
   }
 
-  // Widget untuk kotak input pengetikan pesan
+  Widget _dot(int index) {
+    return Container(
+      width: 8,
+      height: 8,
+      decoration: BoxDecoration(
+        color: AppTheme.secondaryColor.withOpacity(0.7),
+        shape: BoxShape.circle,
+      ),
+    );
+  }
+
   Widget _buildInputArea() {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        boxShadow: [
-          BoxShadow(
-            color: Colors.grey.withOpacity(0.2),
-            spreadRadius: 1,
-            blurRadius: 5,
-            offset: const Offset(0, -1),
-          ),
-        ],
-      ),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
       child: SafeArea(
-        child: Row(
-          children: [
-            Expanded(
-              child: TextField(
-                controller: _controller,
-                textInputAction: TextInputAction.send,
-                onSubmitted: (_) => _sendMessage(),
-                decoration: InputDecoration(
-                  hintText: 'Tanyakan sesuatu...',
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(24),
-                    borderSide: BorderSide.none,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(100),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.08),
+                blurRadius: 20,
+                offset: const Offset(0, 4),
+              ),
+            ],
+            border: Border.all(
+              color: Colors.black.withOpacity(0.05),
+            ),
+          ),
+          child: Row(
+            children: [
+              const SizedBox(width: 4),
+              Padding(
+                padding: const EdgeInsets.only(left: 8),
+                child: Icon(
+                  Icons.add_circle_outline,
+                  color: AppTheme.onSurfaceVariant,
+                  size: 24,
+                ),
+              ),
+              Expanded(
+                child: TextField(
+                  controller: _controller,
+                  textInputAction: TextInputAction.send,
+                  onSubmitted: (_) => _sendMessage(),
+                  style: GoogleFonts.beVietnamPro(
+                    fontSize: 15,
+                    color: AppTheme.onSurface,
                   ),
-                  filled: true,
-                  fillColor: Colors.grey[200],
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 20,
-                    vertical: 10,
+                  decoration: InputDecoration(
+                    hintText: 'Ask Glyco Expert...',
+                    hintStyle: GoogleFonts.beVietnamPro(
+                      color: AppTheme.onSurfaceVariant.withOpacity(0.6),
+                      fontSize: 15,
+                    ),
+                    border: InputBorder.none,
+                    enabledBorder: InputBorder.none,
+                    focusedBorder: InputBorder.none,
+                    contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 12, vertical: 12),
+                    filled: false,
                   ),
                 ),
               ),
-            ),
-            const SizedBox(width: 8),
-            Container(
-              decoration: const BoxDecoration(
-                color: AppTheme.primaryColor,
-                shape: BoxShape.circle,
+              GestureDetector(
+                onTap: _isLoading ? null : _sendMessage,
+                child: Container(
+                  width: 48,
+                  height: 48,
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [
+                        AppTheme.primaryColor,
+                        AppTheme.primaryContainer,
+                      ],
+                    ),
+                    shape: BoxShape.circle,
+                    boxShadow: [
+                      BoxShadow(
+                        color: AppTheme.primaryColor.withOpacity(0.3),
+                        blurRadius: 8,
+                        offset: const Offset(0, 2),
+                      ),
+                    ],
+                  ),
+                  child: const Icon(Icons.send, color: Colors.white, size: 20),
+                ),
               ),
-              child: IconButton(
-                icon: const Icon(Icons.send, color: Colors.white),
-                onPressed: _isLoading ? null : _sendMessage,
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
