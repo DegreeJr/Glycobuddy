@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'services/api_service.dart'; // Hanya menggunakan ApiService custom
+import 'services/api_service.dart';
+import 'providers/user_provider.dart'; // IMPORT PROVIDER BARU
 import 'theme/app_theme.dart';
 import 'router.dart';
 
@@ -15,9 +16,12 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MultiProvider(
       providers: [
-        // Menyediakan ApiService untuk seluruh bagian aplikasi
         Provider<ApiService>(
           create: (_) => ApiService(),
+        ),
+        // TAMBAHKAN USER PROVIDER DI SINI
+        ChangeNotifierProvider<UserProvider>(
+          create: (_) => UserProvider(),
         ),
       ],
       child: MaterialApp.router(

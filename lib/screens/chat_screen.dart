@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../services/api_service.dart';
 import '../theme/app_theme.dart';
+import '../providers/user_provider.dart';
 
 class ChatScreen extends StatefulWidget {
   const ChatScreen({super.key});
@@ -50,7 +51,7 @@ class _ChatScreenState extends State<ChatScreen> {
       final apiService = Provider.of<ApiService>(context, listen: false);
       final result = await apiService.chatAi(
         question: text, 
-        ageGroup: 'child_4_8', // Sesuaikan jika ada preferensi umur yang dinamis
+        ageGroup: Provider.of<UserProvider>(context, listen: false).ageGroup, // Sesuaikan jika ada preferensi umur yang dinamis
       );
 
       // Tambahkan balasan AI ke daftar obrolan

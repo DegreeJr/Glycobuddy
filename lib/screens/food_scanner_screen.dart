@@ -4,6 +4,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 import '../services/api_service.dart';
 import '../theme/app_theme.dart';
+import '../providers/user_provider.dart';
 
 class FoodScannerScreen extends StatefulWidget {
   const FoodScannerScreen({super.key});
@@ -46,7 +47,7 @@ class _FoodScannerScreenState extends State<FoodScannerScreen> {
       final result = await apiService.scanFood(
         imageBytes: bytes,
         fileName: fileName,
-        ageGroup: 'child_4_8', // Secara default di set ke child 4-8
+        ageGroup: Provider.of<UserProvider>(context, listen: false).ageGroup,
       );
       
       setState(() {

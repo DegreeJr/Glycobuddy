@@ -41,6 +41,11 @@ class ScaffoldWithNavBar extends StatelessWidget {
             activeIcon: Icon(Icons.health_and_safety), 
             label: 'Risk'
           ),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.person_outline), 
+            activeIcon: Icon(Icons.person), 
+            label: 'Profile'
+          ),
         ],
         currentIndex: _calculateSelectedIndex(context),
         onTap: (int index) => _onItemTapped(index, context),
@@ -54,6 +59,7 @@ class ScaffoldWithNavBar extends StatelessWidget {
     if (location.startsWith('/quests')) return 1;
     if (location.startsWith('/chat')) return 2;
     if (location.startsWith('/risk')) return 3;
+    if (location.startsWith('/profile')) return 4;
     return 0; // Default ke Scanner
   }
 
@@ -71,6 +77,9 @@ class ScaffoldWithNavBar extends StatelessWidget {
         break;
       case 3:
         context.go('/risk');
+        break;
+      case 4: 
+        context.go('/profile'); 
         break;
     }
   }
